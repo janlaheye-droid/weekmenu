@@ -204,7 +204,7 @@ summary{cursor:pointer;font-weight:800;color:var(--muted)}
 
   <section id="stats" hidden></section>
   <footer class="foot row spread">
-    <span><small id="ver" style="color:var(--muted)">v4</small> · <button type="button" class="link" id="import">Importeer bestand</button><input type="file" id="importfile" accept="application/json,.json" hidden></span>
+    <span><small id="ver" style="color:var(--muted)">v5</small> · <button type="button" class="link" id="import">Importeer bestand</button><input type="file" id="importfile" accept="application/json,.json" hidden></span>
     <button type="button" class="link" id="signout">Uitloggen</button>
   </footer>
 </main>
@@ -369,8 +369,11 @@ async function setDishHidden(meal, hidden){
 /* Public summary for the home-screen widget: this week and everything after it, names only */
 function syncWidget(){
   if (!canWrite()) return;
-  const from = iso(monday(new Date()));
-  const days = Object.keys(meals).filter(d=>d>=from).sort().slice(0,60).map(d=>({d, n:meals[d].name.slice(0,40), t:meals[d].type}));
+  // 8 weeks back and 8 weeks ahead of this week, so the widget can page through them
+  const mon = monday(new Date()), lo = new Date(mon), hi = new Date(mon);
+  lo.setDate(lo.getDate()-56); hi.setDate(hi.getDate()+63);
+  const from = iso(lo), to = iso(hi);
+  const days = Object.keys(meals).filter(d=>d>=from && d<=to).sort().slice(0,130).map(d=>({d, n:meals[d].name.slice(0,40), t:meals[d].type, e:String(meals[d].emoji||"").slice(0,8)}));
   const key = JSON.stringify(days);
   if (key===lastWidget) return;
   lastWidget = key;
