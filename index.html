@@ -204,7 +204,7 @@ summary{cursor:pointer;font-weight:800;color:var(--muted)}
 
   <section id="stats" hidden></section>
   <footer class="foot row spread">
-    <span><small id="ver" style="color:var(--muted)">v3</small> · <button type="button" class="link" id="import">Importeer bestand</button><input type="file" id="importfile" accept="application/json,.json" hidden></span>
+    <span><small id="ver" style="color:var(--muted)">v4</small> · <button type="button" class="link" id="import">Importeer bestand</button><input type="file" id="importfile" accept="application/json,.json" hidden></span>
     <button type="button" class="link" id="signout">Uitloggen</button>
   </footer>
 </main>
@@ -398,9 +398,9 @@ function boot(){
       clearTimeout(timer);
       if (mode==="loading" || mode==="error") mode = "shared";
       notice(mode==="readonly"?"Je kunt dit menu bekijken, maar niet aanpassen.":"");
-      syncWidget();
     }
     render();
+    if (loaded.size===2) syncWidget();
     openPending();
   }, err=>{ failed=true; clearTimeout(timer); mode="error"; notice("Het menu kon niet geladen worden ("+((err&&err.code)||"onbekende fout")+"). Herlaad de pagina om opnieuw te proberen."); render(); }));
   listen("meals", db.collection("meals").orderBy("date","desc").limit(1000), docs=>{
