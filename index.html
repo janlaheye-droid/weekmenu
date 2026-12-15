@@ -402,7 +402,7 @@ function boot(){
     }
     render();
     openPending();
-  }, ()=>{ failed=true; clearTimeout(timer); mode="error"; notice("Het menu kon niet geladen worden. Herlaad de pagina om opnieuw te proberen."); render(); }));
+  }, err=>{ failed=true; clearTimeout(timer); mode="error"; notice("Het menu kon niet geladen worden ("+((err&&err.code)||"onbekende fout")+"). Herlaad de pagina om opnieuw te proberen."); render(); }));
   listen("meals", db.collection("meals").orderBy("date","desc").limit(1000), docs=>{
     const next = {};
     for (const doc of docs){ const v=clean(doc.id,doc.data()); if (v) next[doc.id]=v; }
@@ -433,13 +433,22 @@ AUTH.onAuthStateChanged(auth,user=>{
 /* ---- import of an export file (one time, from the old planner) ---- */
 $("import").addEventListener("click",()=>$("importfile").click());
 $("importfile").addEventListener("change",async e=>{
-  const f=e.target.files[0]; e.target.value=""; if (!f || !canWrite()) return;
+  const f=e.target.files[0]; e.target.value=""; if (!f) return;
+  if (!canWrite()){ toast("Nog niet klaar om te bewaren (status: "+mode+"). Wacht even of herlaad de pagina."); return; }
   try{
-    const j=JSON.parse(await f.text()); let n=0;
-    for (const id in (j.dishes||{})){ const v=cleanDish(j.dishes[id]); if (v){ await persist("dishes",id,v); n++; } }
-    for (const d in (j.meals||{})){ const v=clean(d,j.meals[d]); if (v){ await persist("meals",d,v); n++; } }
+    const j=JSON.parse(await f.text());
+    const jobs=[]; 
+    for (const id in (j.dishes||{})){ const v=cleanDish(j.dishes[id]); if (v) jobs.push(["dishes",id,v]); }
+    for (const d in (j.meals||{})){ const v=clean(d,j.meals[d]); if (v) jobs.push(["meals",d,v]); }
+    if (!jobs.length){ toast("Geen gerechten in dit bestand gevonden."); return; }
+    toast("Bezig met importeren van "+jobs.length+" items…");
+    let n=0;
+    for (const [k,id,v] of jobs){
+      await Promise.race([persist(k,id,v), new Promise((_,no)=>setTimeout(()=>no({code:"timeout"}),15000))]);
+      n++;
+    }
     toast(n+" items geïmporteerd.");
-  }catch(x){ toast("Importeren is niet gelukt."); }
+  }catch(x){ toast("Importeren is niet gelukt ("+((x&&(x.code||x.message))||"fout")+")."); }
 });
 
 /* ---- planner ---- */
