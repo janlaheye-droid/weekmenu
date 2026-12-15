@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner() {
+      return request.auth != null && request.auth.token.email == 'janlaheye@gmail.com';
+    }
+    // The widget reads this one document without logging in: dinner names for this week onward.
+    match /public/widget {
+      allow read: if true;
+      allow write: if owner();
+    }
+    match /meals/{day} {
+      allow read: if owner();
+      allow write: if owner();
+    }
+    match /dishes/{id} {
+      allow read: if owner();
+      allow write: if owner();
+    }
+  }
+}

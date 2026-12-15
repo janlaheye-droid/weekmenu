@@ -1,0 +1,987 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#edf2f7">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>:root{color-scheme:light;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}img{max-width:100%}#login form{display:flex;flex-direction:column;gap:12px;padding:22px}
+#login h2{margin:0}
+.foot{margin-top:8px}
+</style>
+<title>Weekmenu</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&display=swap">
+<style>
+/* Layout: one column; week = 7 "placemats" in a row on desktop, stacked rows on phones */
+:root{
+  --bg:#edf2f7; --surface:#ffffff; --ink:#152433; --muted:#566779; --line:#d3dde7;
+  --koken-fill:#9fe3cd; --afhaal-fill:#ffbd85; --on-fill:#13212c;
+  --koken:#12876f; --afhaal:#e8630a;
+  --alert-bg:#ffe1e1; --alert-line:#c8232c; --alert-ink:#7d0f16;
+  --plate:#ffffff; --rim:#e3eaf1;
+  --display:"Fredoka","Trebuchet MS",system-ui,sans-serif;
+  --body:"Nunito Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#10171f; --surface:#1b2430; --ink:#eaf1f8; --muted:#9fb0c1; --line:#31404f;
+  --koken-fill:#6fd1b3; --afhaal-fill:#ffa862; --on-fill:#0f1b24;
+  --koken:#1f9e82; --afhaal:#d9690f;
+  --alert-bg:#46181d; --alert-line:#ff6b72; --alert-ink:#ffd9db;
+  --plate:#f4f7fa; --rim:#cfdae4; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10171f; --surface:#1b2430; --ink:#eaf1f8; --muted:#9fb0c1; --line:#31404f;
+  --koken-fill:#6fd1b3; --afhaal-fill:#ffa862; --on-fill:#0f1b24;
+  --koken:#1f9e82; --afhaal:#d9690f;
+  --alert-bg:#46181d; --alert-line:#ff6b72; --alert-ink:#ffd9db;
+  --plate:#f4f7fa; --rim:#cfdae4; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 var(--body)}
+.wrap{overflow-x:clip;max-width:1120px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+h1,h2{font-family:var(--display);margin:0;text-wrap:balance}
+h1{font-size:2rem;font-weight:700;line-height:1.1}
+h2{font-size:1.15rem;font-weight:600}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:default;opacity:.5}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.spread{justify-content:space-between}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px}
+.seg button{border:0;background:none;border-radius:999px;padding:6px 16px;font-weight:800;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 16px;font-weight:800}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn.fill{align-self:flex-start}
+.btn.icon{width:42px;height:42px;padding:0;font-size:1.3rem;line-height:1}
+.note{border:1px dashed var(--muted);border-radius:14px;padding:10px 14px;color:var(--muted)}
+.weekname{font:600 1.25rem var(--display);min-width:0}
+.weekname small{display:block;font:600 .85rem var(--body);color:var(--muted)}
+.weekbar{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:6;box-shadow:0 6px 20px rgba(0,0,0,.18);display:flex;align-items:center;gap:10px;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+.weekbar .btn.icon{flex:none}
+.weekmid{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;transition:transform .2s,opacity .2s}
+.weekmid .link{align-self:center;font-size:.85rem;padding:0}
+
+.status{background:var(--alert-bg);border:2px solid var(--alert-line);color:var(--alert-ink);border-radius:20px;padding:14px 18px;animation:wiggle .5s ease 2}
+@keyframes wiggle{25%{transform:rotate(-.6deg)}75%{transform:rotate(.6deg)}}
+.status strong{font:600 1.2rem var(--display);display:block}
+.status p{margin:0}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-weight:600;color:var(--muted);font-size:.9rem}
+.dot{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+.dot.koken{background:var(--koken)}.dot.afhaal{background:var(--afhaal)}
+
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.swipe{position:relative;display:grid;min-width:0;border-radius:22px}
+.under{position:absolute;inset:0;border-radius:inherit;display:none;align-items:center;padding:0 12px;font:600 .95rem var(--display);border:3px solid transparent}
+.swipe[data-dir] .under{display:flex}
+.swipe[data-dir="left"] .under{justify-content:flex-end;text-align:right;background:var(--alert-bg);color:var(--alert-ink)}
+.swipe[data-dir="right"] .under{justify-content:flex-start;background:var(--line);color:var(--ink)}
+.swipe.armed .under{border-color:var(--ink)}
+.day{position:relative;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border:2px solid transparent;border-radius:22px;padding:12px 8px;min-height:236px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;width:100%;min-width:0;transition:transform .15s}
+@media (hover:hover){.day:not(:disabled):hover{transform:translateY(-3px)}}
+.day:disabled{opacity:1}
+.day.koken{background:var(--koken-fill);color:var(--on-fill)}
+.day.afhaal{background:var(--afhaal-fill);color:var(--on-fill)}
+.day.empty{background:var(--surface);border:2px dashed var(--line);color:var(--muted)}
+.day.over{border:4px solid var(--alert-line)}
+.day.past{filter:saturate(.35)}
+.day.past .plate{opacity:.8}
+.day,.pick,.btn{-webkit-tap-highlight-color:transparent}
+.day.drop{outline:4px dashed var(--ink);outline-offset:2px}
+.day.lift{z-index:5;box-shadow:0 14px 28px rgba(0,0,0,.35);opacity:.95;outline:3px solid var(--ink)}
+.swipe.lifting{z-index:5}
+.dname{font:700 1.1rem var(--display);line-height:1.1}
+.dname small{display:block;font:600 .78rem var(--body)}
+.today{background:var(--ink);color:var(--bg);border-radius:999px;padding:1px 10px;display:inline-block}
+.plate{width:78px;height:78px;flex:none;border-radius:50%;background:var(--plate);box-shadow:inset 0 0 0 7px var(--plate),inset 0 0 0 9px var(--rim),0 3px 0 rgba(0,0,0,.12);display:grid;place-items:center;font-size:2.3rem;line-height:1;color:#152433}
+.empty .plate{opacity:.55;font:500 2.2rem var(--display)}
+.mname{font:600 1.02rem/1.2 var(--display);overflow-wrap:anywhere;hyphens:auto;flex:1}
+.badge{font-size:.72rem;font-weight:800;background:rgba(255,255,255,.65);color:#13212c;border-radius:999px;padding:2px 9px}
+@media (max-width:860px){
+  .week{grid-template-columns:minmax(0,1fr)}
+  .swipe{border-radius:18px}
+  .day{min-height:0;flex-direction:row;text-align:left;padding:10px 14px;gap:14px;border-radius:18px}
+  .dname{width:58px;flex:none}
+  .plate{width:58px;height:58px;font-size:1.7rem}
+  .info{flex:1;min-width:0}
+}
+.info{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;min-width:0}
+@media (max-width:860px){.info{align-items:flex-start;gap:2px}}
+
+dialog{border:0;border-radius:24px;background:var(--surface);color:var(--ink);padding:0;width:min(460px,calc(100vw - 24px));max-height:calc(100% - 24px)}
+dialog::backdrop{background:rgba(8,14,20,.6)}
+form{padding:18px;display:flex;flex-direction:column;gap:14px}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend,.lbl{font-weight:800;font-size:.85rem;color:var(--muted);padding:0;margin-bottom:6px;display:block}
+input[type=text],input[type=email],input[type=password]{width:100%;padding:11px 14px;border:2px solid var(--line);border-radius:14px;background:var(--bg);font-size:1.05rem}
+.seg.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--bg)}
+.seg.tabs button{padding:6px 4px}
+#oldpane{display:flex;flex-direction:column;gap:8px}
+.picks{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto;padding:3px}
+.pick{display:flex;align-items:center;gap:10px;text-align:left;border:3px solid transparent;border-radius:14px;padding:7px 12px;font-weight:600;color:var(--on-fill);flex:none}
+.pick.koken{background:var(--koken-fill)}.pick.afhaal{background:var(--afhaal-fill)}
+.pick[aria-pressed="true"]{border-color:var(--ink)}
+.pick .n{flex:1;min-width:0;overflow-wrap:anywhere}
+.pick small{font-weight:800;white-space:nowrap}
+.pick.gone .n{text-decoration:line-through}
+.pick.gone{opacity:.7}
+.mini{border:0;border-radius:999px;background:#fff;color:#13212c;font-weight:800;font-size:.8rem;padding:5px 12px;white-space:nowrap}
+.tip{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between}
+.tip span{min-width:0}
+.link{border:0;background:none;padding:2px;align-self:flex-start;font-weight:800;text-decoration:underline;color:var(--muted)}
+.types{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.types button{border:3px solid var(--line);background:none;border-radius:16px;padding:12px;font:600 1.05rem var(--display)}
+.types button[aria-pressed="true"]{color:var(--on-fill);border-color:var(--ink)}
+.types button[data-t="koken"][aria-pressed="true"]{background:var(--koken-fill)}
+.types button[data-t="afhaal"][aria-pressed="true"]{background:var(--afhaal-fill)}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.days button{border:2px solid var(--line);background:none;border-radius:12px;padding:6px 0;font-weight:800;font-size:.85rem;display:flex;flex-direction:column;align-items:center;gap:3px}
+.days button i{width:8px;height:8px;border-radius:50%}
+.days button i.koken{background:var(--koken)}.days button i.afhaal{background:var(--afhaal)}
+.days button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.emojis{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.emojis button{border:2px solid transparent;background:none;border-radius:10px;font-size:1.35rem;padding:2px 0}
+.emojis button[aria-pressed="true"]{border-color:var(--ink);background:var(--bg)}
+.warn{background:var(--alert-bg);color:var(--alert-ink);border-radius:12px;padding:9px 12px;font-weight:600;margin:0}
+.hint{color:var(--muted);margin:0;font-size:.9rem}
+
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);border-radius:999px;padding:10px 18px;font-weight:600;display:flex;gap:14px;align-items:center;width:max-content;max-width:calc(100vw - 32px);z-index:20}
+.toast button{background:none;border:0;color:inherit;font-weight:800;text-decoration:underline;padding:0}
+
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tile,.panel{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px;min-width:0}
+.tile b{font:700 2.4rem/1.1 var(--display);display:block}
+.tile span{font-weight:800;display:block}
+.tile small{color:var(--muted);display:block}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.duo{grid-template-columns:minmax(0,1fr)}.tile b{font-size:2rem}}
+.panel{display:flex;flex-direction:column;gap:12px}
+.chart{display:block;width:100%;overflow:visible}
+.chart text{fill:var(--muted);font:600 12px var(--body)}
+.chart text.flag{fill:var(--ink);font-weight:800}
+.chart .hit{fill:transparent}
+.chart g.col:hover .hit,.chart g.col:focus .hit{fill:var(--ink);fill-opacity:.07}
+.readout{min-height:1.5em;margin:0;font-weight:600}
+.bars{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 10px;align-items:center;font-weight:600}
+.track{height:14px}
+.track i{display:block;height:100%;background:var(--afhaal);border-radius:0 4px 4px 0}
+ol.top{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+ol.top li{display:flex;align-items:center;gap:10px;font-weight:600}
+ol.top .n{flex:1;min-width:0;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+summary{cursor:pointer;font-weight:800;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+</head><body>
+<main class="wrap">
+  <header class="row spread">
+    <h1>Weekmenu</h1>
+    <nav class="seg" aria-label="Pagina">
+      <button type="button" id="tab-plan" aria-pressed="true">Planner</button>
+      <button type="button" id="tab-stats" aria-pressed="false">Cijfers</button>
+    </nav>
+  </header>
+  <div id="notice" class="note" role="status">Menu wordt geladen…</div>
+
+  <section id="plan" style="display:contents">
+    <div id="status" class="status" role="alert" hidden></div>
+    <button type="button" class="btn fill" id="fill" hidden></button>
+    <div class="week" id="week"></div>
+    <div class="weekbar" id="weekbar">
+      <button type="button" class="btn icon" id="prev" aria-label="Vorige week">‹</button>
+      <div class="weekmid">
+        <div class="weekname" id="weekname" aria-live="polite"></div>
+        <button type="button" class="link" id="thisweek" hidden>Naar deze week</button>
+      </div>
+      <button type="button" class="btn icon" id="next" aria-label="Volgende week">›</button>
+    </div>
+    <div class="legend"><span><i class="dot koken"></i>Zelf koken</span><span><i class="dot afhaal"></i>Afhaal</span><span>Tik op een dag om te plannen.</span></div>
+    <div class="note tip" id="tip" hidden><span id="tiptext"></span><button type="button" class="link" id="tipok">Begrepen</button></div>
+  </section>
+
+  <section id="stats" hidden></section>
+  <footer class="foot row spread">
+    <span><button type="button" class="link" id="import">Importeer bestand</button><input type="file" id="importfile" accept="application/json,.json" hidden></span>
+    <button type="button" class="link" id="signout">Uitloggen</button>
+  </footer>
+</main>
+
+<dialog id="login" aria-labelledby="logintitle">
+  <form id="loginform" novalidate>
+    <h2 id="logintitle">Weekmenu</h2>
+    <label class="lbl" for="email">E-mail</label>
+    <input type="email" id="email" autocomplete="username" inputmode="email" required>
+    <label class="lbl" for="pass">Wachtwoord</label>
+    <input type="password" id="pass" autocomplete="current-password" required>
+    <p class="warn" id="loginerr" role="alert" hidden></p>
+    <button type="submit" class="btn primary" id="loginbtn">Inloggen</button>
+  </form>
+</dialog>
+
+<dialog id="dlg" aria-labelledby="dlgtitle">
+  <form id="form" novalidate>
+    <div class="row spread"><h2 id="dlgtitle">Gerecht plannen</h2><button type="button" class="btn icon" id="close" aria-label="Sluiten">×</button></div>
+    <div class="seg tabs" role="group" aria-label="Nieuw of eerder gerecht"><button type="button" id="mode-new">Nieuw</button><button type="button" id="mode-old">Eerder ingevoerd</button></div>
+    <div id="oldpane">
+      <button type="button" class="btn" id="dice">🎲 Verras me</button>
+      <input type="text" id="search" autocomplete="off" placeholder="Zoek een gerecht" aria-label="Zoek een eerder gerecht">
+      <div class="picks" id="picks"></div>
+      <p class="hint" id="managehint" hidden>Verwijderen haalt een gerecht uit deze lijst. De planning en cijfers blijven zoals ze zijn.</p>
+      <button type="button" class="link" id="manage">Lijst beheren</button>
+    </div>
+    <div id="namepane"><label class="lbl" for="name">Wat eten we?</label><input type="text" id="name" maxlength="60" autocomplete="off" placeholder="bv. Spaghetti bolognese"></div>
+    <fieldset id="typepane"><legend>Type</legend><div class="types"><button type="button" data-t="koken">🍳 Zelf koken</button><button type="button" data-t="afhaal">🥡 Afhaal</button></div></fieldset>
+    <fieldset id="daypane"><legend id="daylegend">Dag</legend><div class="days" id="days"></div></fieldset>
+    <fieldset id="iconpane"><legend>Icoon</legend><div class="emojis" id="emojis"></div></fieldset>
+    <p class="warn" id="warn" role="alert" hidden></p>
+    <p class="hint" id="swaphint" hidden></p>
+    <div class="row spread" id="footer"><button type="button" class="btn" id="del">Verwijderen</button><button type="submit" class="btn primary" id="save" style="margin-left:auto">Bewaren</button></div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import * as AUTH from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import * as FS from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+const firebaseConfig = {
+  apiKey: "AIzaSyAjeiILpfi8NF4Uq4vv6qQMBP3LPjFUPRo",
+  authDomain: "mealplanner-505a7.firebaseapp.com",
+  projectId: "mealplanner-505a7",
+  storageBucket: "mealplanner-505a7.firebasestorage.app",
+  messagingSenderId: "747322341906",
+  appId: "1:747322341906:web:95e23c3b64e46a359276cb"
+};
+const fbApp = initializeApp(firebaseConfig);
+const auth = AUTH.getAuth(fbApp);
+const fs = FS.initializeFirestore(fbApp, { localCache: FS.persistentLocalCache({ tabManager: FS.persistentMultipleTabManager() }) });
+// thin adapter so the planner code keeps its small db interface
+const watch = q => ({ onSnapshot:(ok,err)=>FS.onSnapshot(q, s=>ok({docs:s.docs.map(d=>({id:d.id,data:()=>d.data()})),metadata:s.metadata}), err) });
+const db = { collection: name => ({
+  doc: id => ({ set: v=>FS.setDoc(FS.doc(fs,name,id),v), delete: ()=>FS.deleteDoc(FS.doc(fs,name,id)) }),
+  orderBy: (f,dir)=>({ limit: n=>watch(FS.query(FS.collection(fs,name),FS.orderBy(f,dir),FS.limit(n))) }),
+  limit: n=>watch(FS.query(FS.collection(fs,name),FS.limit(n)))
+}) };
+(()=>{
+"use strict";
+const LIMIT = 1;
+const DAYS = ["Ma","Di","Wo","Do","Vr","Za","Zo"];
+const DAYS_LONG = ["maandag","dinsdag","woensdag","donderdag","vrijdag","zaterdag","zondag"];
+const MONTHS = ["jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"];
+const EMOJIS = ["🍝","🍲","🍛","🍚","🥘","🥗","🍗","🥩","🐟","🌭","🍔","🍟","🍕","🌮","🌯","🍣","🥡","🥪","🥞","🍳","🥦","🥔","🥧","🍽️"];
+const GUESS = [[/spag|pasta|lasagne|macaroni|penne|tagliat/,"🍝"],[/soep|stoof|vol-au|balletjes/,"🍲"],[/curry/,"🍛"],[/rijst|risotto|nasi/,"🍚"],[/paella|wok|ovenschotel|schotel/,"🥘"],[/salade|sla\b/,"🥗"],[/kip|nugget/,"🍗"],[/steak|biefstuk|vlees|burger.?schijf|worst en/,"🥩"],[/vis|zalm|kabeljauw|scampi/,"🐟"],[/hotdog|worst/,"🌭"],[/burger/,"🍔"],[/friet|frituur|frieten/,"🍟"],[/pizza/,"🍕"],[/taco|nacho/,"🌮"],[/wrap|pita|d(ü|u)r(ü|u)m|kebab|burrito/,"🌯"],[/sushi|poke/,"🍣"],[/chinees|noedel|thai/,"🥡"],[/boterham|sandwich|croque|broodje/,"🥪"],[/pannenkoek/,"🥞"],[/ei\b|omelet|eieren/,"🍳"],[/stoemp|puree|aardappel|patat/,"🥔"],[/quiche|taart/,"🥧"]];
+
+const $ = id => document.getElementById(id);
+function el(tag, props, ...kids){
+  const n = document.createElement(tag);
+  for (const [k,v] of Object.entries(props||{})){
+    if (k==="class") n.className=v; else if (k==="text") n.textContent=v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2),v); else n.setAttribute(k,v);
+  }
+  n.append(...kids.filter(k=>k!=null&&k!==false));
+  return n;
+}
+/* ---- dates (local, Monday first) ---- */
+const iso = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const parse = s => { const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d,12); };
+const addDays = (d,n) => { const r=new Date(d); r.setDate(r.getDate()+n); return r; };
+const monday = d => { const r=new Date(d.getFullYear(),d.getMonth(),d.getDate(),12); return addDays(r,-((r.getDay()+6)%7)); };
+function weekNo(d){ const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); t.setUTCDate(t.getUTCDate()+4-(t.getUTCDay()||7)); return Math.ceil(((t-Date.UTC(t.getUTCFullYear(),0,1))/864e5+1)/7); }
+const short = d => d.getDate()+" "+MONTHS[d.getMonth()];
+const weekDates = m => DAYS.map((_,i)=>iso(addDays(m,i)));
+
+/* ---- state ---- */
+let meals = {};            // date -> {name,type,emoji}
+let dishes = {};           // saved meal list: id -> {name,type,emoji,hidden}
+const now0 = new Date();
+let shown = monday(addDays(now0, now0.getDay()===6||now0.getDay()===0 ? 2 : 0));   // Saturday and Sunday open next week
+let mode = "loading", range = 8, demo = false, unsubs = [], pendingDay = null, lastWidget = "";
+
+function clean(date, v){
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !v || typeof v.name!=="string" || (v.type!=="koken"&&v.type!=="afhaal")) return null;
+  return {name:v.name.slice(0,60), type:v.type, emoji: EMOJIS.includes(v.emoji)?v.emoji:"🍽️"};
+}
+const canWrite = () => mode==="shared";
+const keyOf = m => m.type+"|"+m.name.trim().toLowerCase();
+function fnv(text,seed){ let h=seed>>>0; for (const c of text) h=Math.imul(h^c.codePointAt(0),16777619)>>>0; return h.toString(16).padStart(8,"0"); }
+// stable document id for a meal (name + type); names themselves are not valid ids
+const dishId = m => m.type+"-"+fnv(keyOf(m),2166136261)+fnv(keyOf(m),5381);
+function cleanDish(v){ const d=clean("2000-01-01",v); return d && {...d, hidden:v.hidden===true}; }
+function notice(text){ $("notice").textContent=text||""; $("notice").hidden=!text; }
+
+/* ---- storage ---- */
+const queue = {};
+function persist(kind, id, v){
+  // one write at a time per document; the value is fixed here so a live update cannot change it mid-move
+  const run = async () => {
+    const ref = db.collection(kind).doc(id);
+    if (!v) await ref.delete();
+    else if (kind==="meals") await ref.set({date:id, name:v.name, type:v.type, emoji:v.emoji});
+    else await ref.set({name:v.name, type:v.type, emoji:v.emoji, hidden:!!v.hidden});
+  };
+  const path = kind+"/"+id, p = (queue[path]||Promise.resolve()).catch(()=>{}).then(run);
+  queue[path] = p;
+  return p;
+}
+function saveFailed(e){
+  if (e && e.code==="permission-denied"){ mode="readonly"; notice("Je kunt dit menu bekijken, maar niet aanpassen. Vraag de eigenaar om bewerkrechten."); }
+  else toast("Bewaren is niet gelukt. Probeer het opnieuw.");
+}
+/* Every meal that touches the calendar is also kept in the saved list.
+   entered = the meal just submitted in the popup; revive brings a deleted one back. */
+async function apply(changes, entered){
+  if (!canWrite()) return false;
+  const keep = new Map();
+  for (const [d,v] of changes) for (const m of [meals[d],v]){
+    if (m && !dishes[dishId(m)]) keep.set(dishId(m),{name:m.name,type:m.type,emoji:m.emoji,hidden:false});
+  }
+  if (entered){
+    const {meal,revive}=entered, id=dishId(meal), had=dishes[id];
+    const next={name:meal.name,type:meal.type,emoji:meal.emoji,hidden:!revive && !!(had&&had.hidden)};
+    if (!had || had.name!==next.name || had.emoji!==next.emoji || had.hidden!==next.hidden) keep.set(id,next);
+  }
+  const before = {}, dishesBefore = {};
+  for (const [id,v] of keep){ dishesBefore[id]=dishes[id]; dishes[id]=v; }
+  for (const [d,v] of changes){ before[d]=meals[d]; if (v) meals[d]=v; else delete meals[d]; }
+  render();
+  try{
+    for (const [id,v] of keep) await persist("dishes",id,v);   // saved list first, so a meal is never lost
+    for (const [d,v] of changes) await persist("meals",d,v);   // new day is written before the old one is cleared
+    syncWidget();
+    return true;
+  }catch(e){
+    for (const d in before){ if (before[d]) meals[d]=before[d]; else delete meals[d]; }
+    for (const id in dishesBefore){ if (dishesBefore[id]) dishes[id]=dishesBefore[id]; else delete dishes[id]; }
+    saveFailed(e); render();
+    return false;
+  }
+}
+async function setDishHidden(meal, hidden){
+  if (!canWrite()) return false;
+  const id=dishId(meal), had=dishes[id], next={name:meal.name,type:meal.type,emoji:meal.emoji,hidden};
+  dishes[id]=next;
+  try{ await persist("dishes",id,next); return true; }
+  catch(e){ if (had) dishes[id]=had; else delete dishes[id]; saveFailed(e); render(); return false; }
+}
+/* Public summary for the home-screen widget: this week and everything after it, names only */
+function syncWidget(){
+  if (!canWrite()) return;
+  const from = iso(monday(new Date()));
+  const days = Object.keys(meals).filter(d=>d>=from).sort().slice(0,60).map(d=>({d, n:meals[d].name.slice(0,40), t:meals[d].type}));
+  const key = JSON.stringify(days);
+  if (key===lastWidget) return;
+  lastWidget = key;
+  FS.setDoc(FS.doc(fs,"public","widget"),{at:new Date().toISOString(), days}).catch(()=>{ lastWidget=""; });
+}
+function openPending(){
+  if (!pendingDay || !canWrite()) return;
+  const date = pendingDay; pendingDay = null;
+  shown = monday(parse(date)); renderPlan(); openDialog(date);
+  try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){}
+}
+function stopListening(){ unsubs.forEach(u=>{ try{u();}catch(e){} }); unsubs=[]; }
+function boot(){
+  stopListening();
+  mode = "loading";
+  const timer = setTimeout(()=>notice("Het menu is nog niet bereikbaar. Controleer je verbinding."),10000);
+  // editing opens only once both the calendar and the saved list have arrived
+  const loaded = new Set();
+  let failed = false;
+  const listen = (name, query, store) => unsubs.push(query.onSnapshot(snap=>{
+    store(snap.docs);
+    if (failed || (snap.metadata.fromCache && !snap.docs.length)) return;
+    loaded.add(name);
+    if (loaded.size===2){
+      clearTimeout(timer);
+      if (mode==="loading" || mode==="error") mode = "shared";
+      notice(mode==="readonly"?"Je kunt dit menu bekijken, maar niet aanpassen.":"");
+      syncWidget();
+    }
+    render();
+    openPending();
+  }, ()=>{ failed=true; clearTimeout(timer); mode="error"; notice("Het menu kon niet geladen worden. Herlaad de pagina om opnieuw te proberen."); render(); }));
+  listen("meals", db.collection("meals").orderBy("date","desc").limit(1000), docs=>{
+    const next = {};
+    for (const doc of docs){ const v=clean(doc.id,doc.data()); if (v) next[doc.id]=v; }
+    meals = next;
+  });
+  listen("dishes", db.collection("dishes").limit(1000), docs=>{
+    const next = {};
+    for (const doc of docs){ const v=cleanDish(doc.data()); if (v) next[doc.id]=v; }
+    dishes = next;
+  });
+}
+/* ---- login ---- */
+const loginDlg = $("login");
+loginDlg.addEventListener("cancel",e=>e.preventDefault());
+const showLogin = () => { if (!loginDlg.open) loginDlg.showModal(); };
+$("loginform").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const err=$("loginerr"); err.hidden=true; $("loginbtn").disabled=true;
+  try{ await AUTH.signInWithEmailAndPassword(auth,$("email").value.trim(),$("pass").value); $("pass").value=""; }
+  catch(x){ err.textContent = (x&&(x.code==="auth/network-request-failed"))?"Geen verbinding. Probeer het opnieuw.":"E-mail of wachtwoord klopt niet."; err.hidden=false; }
+  $("loginbtn").disabled=false;
+});
+$("signout").addEventListener("click",()=>AUTH.signOut(auth));
+AUTH.onAuthStateChanged(auth,user=>{
+  if (user){ if (loginDlg.open) loginDlg.close(); boot(); }
+  else { stopListening(); meals={}; dishes={}; mode="loading"; lastWidget=""; notice(""); render(); showLogin(); }
+});
+/* ---- import of an export file (one time, from the old planner) ---- */
+$("import").addEventListener("click",()=>$("importfile").click());
+$("importfile").addEventListener("change",async e=>{
+  const f=e.target.files[0]; e.target.value=""; if (!f || !canWrite()) return;
+  try{
+    const j=JSON.parse(await f.text()); let n=0;
+    for (const id in (j.dishes||{})){ const v=cleanDish(j.dishes[id]); if (v){ await persist("dishes",id,v); n++; } }
+    for (const d in (j.meals||{})){ const v=clean(d,j.meals[d]); if (v){ await persist("meals",d,v); n++; } }
+    toast(n+" items geïmporteerd.");
+  }catch(x){ toast("Importeren is niet gelukt."); }
+});
+
+/* ---- planner ---- */
+function renderPlan(){
+  const dates = weekDates(shown), today = iso(new Date());
+  const thisWeek = iso(shown)===iso(monday(new Date()));
+  $("weekname").replaceChildren("Week "+weekNo(shown), el("small",{text:short(shown)+" – "+short(addDays(shown,6))+" "+addDays(shown,6).getFullYear()}));
+  $("thisweek").hidden = thisWeek;
+
+  const out = dates.filter(d=>meals[d] && meals[d].type==="afhaal");
+  const over = out.length>LIMIT;
+  const st = $("status"), extra = out.length-LIMIT;
+  const message = over ? [
+    "🚨 Te veel afhaal: "+out.length+" gepland",
+    "Afspraak is maximaal "+LIMIT+" per week. Verander "+(extra===1?"één dag":extra+" dagen")+" in zelf koken: "+new Intl.ListFormat("nl-BE",{type:extra===1?"disjunction":"conjunction"}).format(out.map(d=>DAYS_LONG[dates.indexOf(d)]))+(extra===1?".":" zijn nu afhaal.")] : null;
+  st.hidden = !over;
+  // only rewrite when the message changes, so it is announced once
+  if (st.dataset.msg !== String(message)){
+    st.dataset.msg = String(message);
+    st.replaceChildren(...(message?[el("strong",{text:message[0]}),el("p",{text:message[1]})]:[]));
+  }
+
+  const fillable = dates.filter(d=>!meals[d] && d>=today);
+  $("fill").hidden = fillable.length<2 || !canWrite();
+  $("fill").textContent = "🎲 Vul "+fillable.length+" open dagen";
+
+  $("week").replaceChildren(...dates.map((date,i)=>{
+    const m = meals[date];
+    const b = el("button",{type:"button", class:"day "+(m?m.type:"empty")+(over&&m&&m.type==="afhaal"?" over":"")+(date<today?" past":""),
+      "aria-label":DAYS_LONG[i]+" "+short(parse(date))+": "+(m?m.name+", "+(m.type==="koken"?"zelf koken":"afhaal"):"nog niets gepland"),
+      onclick:()=>{ if (performance.now()-swipedAt>400) openDialog(date); }},
+      el("div",{class:"dname"}, el("span",{class:date===today?"today":"",text:DAYS[i]}), el("small",{text:short(parse(date))})),
+      el("div",{class:"plate","aria-hidden":"true",text:m?m.emoji:"+"}),
+      el("div",{class:"info"}, el("div",{class:"mname",text:m?m.name:"Nog niets"}), m&&el("span",{class:"badge",text:m.type==="koken"?"Zelf koken":"Afhaal"})));
+    b.disabled = !canWrite();
+    b.dataset.date = date;
+    if (m && canWrite()){ b.draggable=true; b.addEventListener("dragstart",e=>{ e.dataTransfer.setData("text/plain",date); e.dataTransfer.effectAllowed="move"; }); }
+    b.addEventListener("dragover",e=>{ if (canWrite()){ e.preventDefault(); b.classList.add("drop"); } });
+    b.addEventListener("dragleave",()=>b.classList.remove("drop"));
+    b.addEventListener("drop",e=>{
+      e.preventDefault(); b.classList.remove("drop");
+      const from = e.dataTransfer.getData("text/plain");
+      move(from,date);
+    });
+    const wrap = el("div",{class:"swipe"}, el("div",{class:"under","aria-hidden":"true"}), b);
+    swipeable(wrap,b,date);
+    return wrap;
+  }));
+  updateTip();
+}
+/* One-time tip: the first filled card swipes left and right to show what the gestures do */
+let tipGone = false, peeked = false, peekAnim = null;
+function tipSeen(){ try{ return localStorage.getItem("weekmenu-tip")==="1"; }catch(e){ return false; } }
+function updateTip(){
+  const visible = $("plan").style.display!=="none";
+  const show = !tipGone && !tipSeen() && canWrite() && Object.keys(meals).length>0;
+  $("tip").hidden = !show;
+  if (!show || !visible) return;
+  const touch = window.matchMedia && window.matchMedia("(pointer:coarse)").matches;
+  $("tiptext").textContent = touch
+    ? "Tip: veeg een gerecht naar links om het te verwijderen, naar rechts voor een verrassing. Houd een gerecht vast om het naar een andere dag te slepen."
+    : "Tip: sleep een gerecht naar een andere dag om het te verplaatsen of te wisselen.";
+  if (peeked || !touch || (window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches)) return;
+  const wrap = [...document.querySelectorAll("#week .swipe")].find(w=>{ const c=w.querySelector(".day").classList; return !c.contains("empty") && !c.contains("past"); });
+  if (!wrap) return;
+  peeked = true;
+  setTimeout(()=>peek(wrap),700);
+}
+function peek(wrap){
+  const card = wrap.querySelector(".day"), under = wrap.querySelector(".under");
+  if (!card.isConnected || card.style.transform || peekAnim) return;
+  const show = (dir,text)=>{ wrap.dataset.dir=dir; under.textContent=text; };
+  show("left","🗑️ Weg");
+  setTimeout(()=>{ if (peekAnim) show("right","🎲 Verras me"); },1500);
+  peekAnim = card.animate([{transform:"translateX(0)"},{transform:"translateX(-72px)",offset:.25},{transform:"translateX(-72px)",offset:.4},
+    {transform:"translateX(72px)",offset:.7},{transform:"translateX(72px)",offset:.85},{transform:"translateX(0)"}],{duration:2800,easing:"ease-in-out"});
+  const done = ()=>{ delete wrap.dataset.dir; peekAnim=null; };
+  peekAnim.onfinish = done; peekAnim.oncancel = done;
+}
+$("tipok").addEventListener("click",()=>{
+  tipGone=true; $("tip").hidden=true; if (peekAnim) peekAnim.cancel();
+  try{ localStorage.setItem("weekmenu-tip","1"); }catch(e){}
+});
+
+/* ---- touch and pen: swipe, or hold and drag. A mouse uses native drag-to-move ---- */
+let swipedAt = -1000, roll = null;
+function swipeable(wrap,card,date){
+  const HOLD=400;
+  let id=null, x0=0, y0=0, x=0, y=0, scroll0=0, dx=0, state="idle", timer, frame;
+  const threshold = () => Math.min(90, card.offsetWidth*.35);
+  const targetAt = () => document.elementsFromPoint(x,y).find(n=>n!==card && n.matches(".day[data-date]"));
+  const mark = t => document.querySelectorAll("#week .day").forEach(n=>n.classList.toggle("drop",n===t));
+  function follow(){
+    card.style.transform="translate("+(x-x0)+"px,"+(y-y0+window.scrollY-scroll0)+"px) scale(1.03)";
+    mark(targetAt());
+  }
+  function autoScroll(){   // reach days that are off screen
+    if (state!=="drag" || !card.isConnected) return;
+    const edge=70, box=$("week").getBoundingClientRect();
+    // stop at the ends of the week; the lifted card itself would otherwise keep stretching the page
+    const step = y<edge && box.top<edge ? -8 : y>window.innerHeight-edge && box.bottom>window.innerHeight-edge ? 8 : 0;
+    if (step){ window.scrollBy(0,step); follow(); }
+    frame=requestAnimationFrame(autoScroll);
+  }
+  function reset(){
+    clearTimeout(timer); cancelAnimationFrame(frame); id=null; state="idle";
+    card.style.transition=""; card.style.transform=""; card.classList.remove("lift");
+    delete wrap.dataset.dir; wrap.classList.remove("armed","lifting"); mark(null);
+  }
+  card.addEventListener("pointerdown",e=>{
+    if (peekAnim) peekAnim.cancel();
+    card.draggable = e.pointerType==="mouse" && !!meals[date] && canWrite();
+    if (e.pointerType==="mouse" || !e.isPrimary || !canWrite()) return;
+    reset();
+    id=e.pointerId; x0=x=e.clientX; y0=y=e.clientY; dx=0; state="press";
+    if (meals[date]) timer=setTimeout(()=>{
+      if (state!=="press" || !card.isConnected) return;
+      state="drag"; scroll0=window.scrollY;
+      try{ card.setPointerCapture(id); }catch(e){}
+      card.style.transition="none"; card.classList.add("lift"); wrap.classList.add("lifting");
+      follow(); autoScroll();
+    },HOLD);
+  });
+  card.addEventListener("pointermove",e=>{
+    if (e.pointerId!==id) return;
+    x=e.clientX; y=e.clientY;
+    if (state==="drag") return follow();
+    const mx=x-x0, my=y-y0;
+    if (state==="press"){
+      if (Math.abs(mx)>12 && Math.abs(mx)>Math.abs(my)*1.4){ clearTimeout(timer); state="swipe"; card.setPointerCapture(id); card.style.transition="none"; }
+      else { if (Math.hypot(mx,my)>12) reset(); return; }
+    }
+    const max=card.offsetWidth*.75;
+    dx=Math.max(meals[date]?-max:0, Math.min(max,mx));   // an empty day has nothing to remove
+    card.style.transform="translateX("+dx+"px)";
+    if (dx) wrap.dataset.dir = dx<0?"left":"right"; else delete wrap.dataset.dir;
+    wrap.querySelector(".under").textContent = dx<0?"🗑️ Weg":"🎲 Verras me";
+    wrap.classList.toggle("armed",Math.abs(dx)>=threshold());
+  });
+  card.addEventListener("pointerup",e=>{
+    if (e.pointerId!==id) return;
+    x=e.clientX; y=e.clientY;
+    const was=state, target = was==="drag" ? targetAt() : null;
+    reset();
+    if (was==="press") return;                 // a plain tap opens the popup
+    swipedAt=performance.now();
+    if (was==="swipe" && Math.abs(dx)>=threshold()) (dx<0?remove:surprise)(date);
+    if (target) move(date,target.dataset.date);
+  });
+  card.addEventListener("pointercancel",e=>{ if (e.pointerId===id) reset(); });
+  // while a card is lifted the page must not scroll or show a long-press menu
+  card.addEventListener("touchmove",e=>{ if (state==="drag") e.preventDefault(); },{passive:false});
+  card.addEventListener("contextmenu",e=>{ if (id!==null) e.preventDefault(); });
+}
+// move a meal to another day; two filled days swap
+function move(from,to){
+  const a=meals[from], b=meals[to]||null;
+  if (from===to || !a) return;
+  apply([[to,a],[from,b]]).then(ok=>{ if (ok) toast(b?a.name+" en "+b.name+" gewisseld":a.name+" verplaatst",()=>apply([[from,a],[to,b]])); });
+}
+function remove(date){
+  const old=meals[date]; if (!old) return;
+  apply([[date,null]]).then(ok=>{ if (ok) toast(old.name+" verwijderd",()=>apply([[date,old]])); });
+}
+/* Random earlier meal for one day.
+   1. Never pushes the week over the takeaway limit.
+   2. Takes dishes not yet in this week; repeats only when there is nothing else.
+   3. Among those, chance is 1 / times planned, so rarely eaten dishes come up more. */
+function candidates(data,saved,date,skip,only){
+  const others = weekDates(monday(parse(date))).filter(d=>d!==date && data[d]).map(d=>data[d]);
+  const lower = m => m.name.trim().toLowerCase();
+  const no = new Set([data[date]&&lower(data[date]), skip].filter(Boolean));
+  const takeawayFull = others.filter(m=>m.type==="afhaal").length>=LIMIT;
+  const list = library(data,saved).filter(f=>!no.has(lower(f)) && !(takeawayFull && f.type==="afhaal") && (!only || f.type===only))
+    .map(f=>({...f, inWeek: others.filter(m=>lower(m)===lower(f)).length}));
+  const least = Math.min(...list.map(f=>f.inWeek));
+  return list.filter(f=>f.inWeek===least).map(f=>({...f, weight:1/Math.max(f.n,.5)}));   // not on the calendar at all counts double
+}
+function pickRandom(data,saved,date,skip,rand=Math.random,only){
+  const pool=candidates(data,saved,date,skip,only);
+  let t=rand()*pool.reduce((s,f)=>s+f.weight,0);
+  return pool.find(f=>(t-=f.weight)<0) || pool[pool.length-1] || null;
+}
+/* Fill every open day from today on with a home-cooked dish. A dish is never repeated within the week:
+   when the list runs out of new dishes the rest stays open instead of repeating. */
+function fillWeek(){
+  const today=iso(new Date()), open=weekDates(shown).filter(d=>!meals[d] && d>=today);
+  const work={...meals}, changes=[];
+  for (const d of open){
+    const pick=pickRandom(work,dishes,d,undefined,undefined,"koken");   // takeaway is always a deliberate choice
+    if (!pick || pick.inWeek>0) break;
+    work[d]={name:pick.name,type:pick.type,emoji:pick.emoji}; changes.push([d,work[d]]);
+  }
+  if (!changes.length) return toast(NOTHING);
+  apply(changes).then(ok=>{
+    if (!ok) return;
+    const text = changes.length===open.length ? "🎲 "+changes.length+" dagen gevuld"
+      : "🎲 "+changes.length+" van "+open.length+" dagen gevuld, geen nieuwe gerechten meer";
+    // undo only removes days that still hold what was filled in
+    toast(text,()=>apply(changes.filter(([d,v])=>meals[d] && keyOf(meals[d])===keyOf(v)).map(([d])=>[d,null])));
+  });
+}
+$("fill").addEventListener("click",fillWeek);
+const NOTHING = "Geen ander passend gerecht. Voeg eerst meer gerechten toe.";
+function surprise(date){
+  const pick=pickRandom(meals,dishes,date);
+  if (!pick) return toast(NOTHING);
+  const current=meals[date]||null;
+  // swiping again keeps "undo" pointing at what was there before the first swipe
+  const again = roll && roll.date===date && Date.now()<roll.until && current && keyOf(current)===roll.key;
+  const orig = again ? roll.orig : current;
+  roll = {date, orig, key:pick.key, until:Date.now()+6000};
+  apply([[date,{name:pick.name,type:pick.type,emoji:pick.emoji}]]).then(ok=>{
+    if (ok) toast("🎲 "+pick.name+(pick.inWeek?" (staat al in deze week)":""),()=>{ roll=null; apply([[date,orig]]); });
+  });
+}
+
+/* ---- dialog ---- */
+let form = null;
+const favourites = () => library(meals,dishes);
+// all saved meals with how often each is on the calendar; deleted ones are left out
+function library(data, saved){
+  const map = new Map();
+  for (const d of Object.values(saved)) if (!d.hidden) map.set(keyOf(d),{name:d.name,type:d.type,emoji:d.emoji,key:keyOf(d),n:0});
+  Object.keys(data).sort().forEach(date=>{
+    const m=data[date], k=keyOf(m);
+    if (saved[dishId(m)] && saved[dishId(m)].hidden) return;
+    const f=map.get(k) || {name:m.name,type:m.type,emoji:m.emoji,key:k,n:0};
+    f.n++; map.set(k,f);
+  });
+  return [...map.values()].sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name,"nl"));
+}
+function renderPicks(){
+  const all = favourites(), q = $("search").value.trim().toLowerCase(), box = $("picks"), top = box.scrollTop;
+  const manage = form.manage;
+  const rows = manage ? [...all.filter(f=>!form.removed.has(f.key)), ...form.removed.values()].sort((a,b)=>a.name.localeCompare(b.name,"nl")) : all;
+  $("search").hidden = rows.length<7;
+  $("dice").hidden = manage || !all.length;
+  $("manage").hidden = !rows.length;
+  $("manage").textContent = manage ? "Klaar" : "Lijst beheren";
+  $("managehint").hidden = !manage;
+  const list = rows.filter(f=>f.name.toLowerCase().includes(q));
+  const label = f => [el("span",{text:f.emoji,"aria-hidden":"true"}), el("span",{class:"n",text:f.name})];
+  const kind = f => f.type==="koken"?"Zelf koken":"Afhaal";
+  box.replaceChildren(...list.map(f=>{
+    if (!manage) return el("button",{type:"button",class:"pick "+f.type,"aria-pressed":form.pick===f.key,
+        onclick:()=>{ pickDish(f); const b=$("picks").querySelector('[aria-pressed="true"]'); if (b) b.focus(); }},
+      ...label(f), el("small",{text:kind(f)+" · "+f.n+"×"}));
+    const gone = form.removed.has(f.key);
+    return el("div",{class:"pick "+f.type+(gone?" gone":"")}, ...label(f),
+      el("button",{type:"button",class:"mini",text:gone?"Terugzetten":"Verwijder","aria-label":(gone?"Terugzetten: ":"Verwijder: ")+f.name+", "+kind(f),onclick:()=>toggleSaved(f,!gone)}));
+  }));
+  if (!list.length) box.append(el("p",{class:"hint",text:rows.length?"Niets gevonden. Voeg het toe via Nieuw.":"Nog geen bewaarde gerechten. Voeg er eerst een toe via Nieuw."}));
+  box.scrollTop = top;
+}
+function toggleSaved(f, remove){
+  const current = form;
+  if (remove){ current.removed.set(f.key,f); if (current.pick===f.key) current.pick=null; }
+  else current.removed.delete(f.key);
+  setDishHidden(f,remove).then(ok=>{ if (!ok && form===current) $("dlg").close(); });
+  renderPicks();
+  const i=[...$("picks").querySelectorAll(".mini")].find(b=>b.getAttribute("aria-label").includes(": "+f.name+","));
+  if (i) i.focus();
+}
+const cap = t => t.charAt(0).toUpperCase()+t.slice(1);
+// how many afhaal days the week would have after this change
+function afhaalTotal(type){
+  const {dates,day,origin}=form;
+  const others = dates.filter(d=>d!==day && d!==origin && meals[d] && meals[d].type==="afhaal").length
+    + (origin && origin!==day && meals[day] && meals[day].type==="afhaal" ? 1 : 0); // a swapped meal stays in the week
+  return others + (type==="afhaal"?1:0);
+}
+// a tap on a saved meal plans it at once when the day is already chosen; a second afhaal still asks first
+function pickDish(f){
+  if (!form.fixed || form.manage) return choose(f);
+  const current = form.origin && meals[form.origin];
+  if (current && keyOf(current)===f.key) return $("dlg").close();
+  if (f.type==="afhaal" && afhaalTotal("afhaal")>LIMIT) return choose(f);
+  plan(f.name,f.type,f.emoji,true);
+}
+function plan(name,type,emoji,instant){
+  const {origin,day}=form, before=meals[day]||null;
+  const changes=[[day,{name,type,emoji}]];
+  const replaced = day!==origin ? before : null;
+  if (origin && origin!==day) changes.push([origin,replaced||null]);
+  const revive = !origin || !meals[origin] || keyOf({name,type})!==keyOf(meals[origin]);
+  $("dlg").close();
+  apply(changes,{meal:{name,type,emoji},revive}).then(ok=>{
+    if (!ok) return;
+    if (instant) toast(name+" gepland",()=>apply([[day,before]]));
+    else if (replaced && !origin) toast(replaced.name+" vervangen",()=>apply([[day,replaced]]));
+  });
+}
+function choose(f){
+  $("name").value=f.name; form.type=f.type; form.emoji=f.emoji; form.pick=f.key; form.picked=true; $("warn").hidden=true; syncForm();
+}
+function openDialog(date){
+  if (!canWrite()) return;
+  const dates = weekDates(shown);
+  const origin = date && meals[date] ? date : null;
+  const today = iso(new Date());
+  const day = date || dates.find(d=>!meals[d] && d>=today) || dates.find(d=>!meals[d]) || dates[0];
+  const m = origin ? meals[origin] : {name:"",type:"koken",emoji:"🍽️"};
+  const hasSaved = favourites().length>0;
+  form = {fixed:!!date, origin, day, type:m.type, emoji:m.emoji, picked:!!origin, dates,
+    tab: !origin && hasSaved ? "old" : "new", pick: origin ? keyOf(m) : null, manage:false, removed:new Map()};
+  $("search").value = "";
+  $("mode-new").textContent = origin ? "Aanpassen" : "Nieuw";
+  $("name").value = m.name;
+  $("dlgtitle").textContent = date ? cap(DAYS_LONG[dates.indexOf(date)])+" "+short(parse(date)) : "Gerecht plannen";
+  $("del").hidden = !origin;
+  syncForm();
+  $("dlg").showModal();
+  $("picks").scrollTop = 0;
+  if (!origin && form.tab==="new") $("name").focus();
+}
+function syncForm(){
+  const {dates,day,origin,tab} = form;
+  const old = tab==="old";
+  const type = old && !form.pick ? null : form.type;
+  $("mode-new").setAttribute("aria-pressed",!old);
+  $("mode-old").setAttribute("aria-pressed",old);
+  $("oldpane").hidden = !old;
+  for (const id of ["namepane","typepane","iconpane"]) $(id).hidden = old;
+  if (!old) form.manage = false;
+  if (old) renderPicks();
+  const pending = !!form.pick && (!origin || !meals[origin] || form.pick!==keyOf(meals[origin]));
+  $("daypane").hidden = form.manage || form.fixed;
+  $("save").hidden = form.manage || (form.fixed && old && !pending);
+  $("footer").hidden = form.manage || ($("save").hidden && !origin);
+  document.querySelectorAll(".types button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===type));
+  $("daylegend").textContent = "Dag (week "+weekNo(shown)+")";
+  $("days").replaceChildren(...dates.map((d,i)=>el("button",{type:"button","aria-pressed":d===day,"aria-label":DAYS_LONG[i]+(meals[d]?": "+meals[d].name:""),onclick:()=>{form.day=d;syncForm();$("days").children[i].focus();}}, DAYS[i], el("i",{class:meals[d]?meals[d].type:""}))));
+  $("emojis").replaceChildren(...EMOJIS.map((e,i)=>el("button",{type:"button",text:e,"aria-pressed":e===form.emoji,onclick:()=>{form.emoji=e;form.picked=true;syncForm();$("emojis").children[i].focus();}})));
+  const total = afhaalTotal(type);
+  const over = type==="afhaal" && total>LIMIT;
+  $("warn").hidden = !over || form.manage;
+  $("warn").textContent = over?"Let op: dit wordt afhaal nummer "+total+" deze week. De afspraak is maximaal "+LIMIT+".":"";
+  $("save").textContent = over?"Toch bewaren":"Bewaren";
+  const taken = day!==origin && meals[day];
+  $("swaphint").hidden = !taken || form.manage;
+  $("swaphint").textContent = taken?(origin?"Wisselt van dag met "+meals[day].name+".":"Vervangt "+meals[day].name+" op deze dag."):"";
+}
+function setTab(tab){
+  if (tab==="old"){ const k=keyOf({type:form.type,name:$("name").value}); form.pick=favourites().some(f=>f.key===k)?k:null; }
+  // "new" after picking an earlier dish starts from an empty form
+  else if (!form.origin && form.pick){ $("name").value=""; form.type="koken"; form.emoji="🍽️"; form.picked=false; form.pick=null; }
+  form.tab=tab; $("warn").hidden=true; syncForm();
+}
+$("mode-new").addEventListener("click",()=>{ if (form.tab!=="new") setTab("new"); });
+$("mode-old").addEventListener("click",()=>{ if (form.tab!=="old") setTab("old"); });
+$("search").addEventListener("input",renderPicks);
+$("manage").addEventListener("click",()=>{ form.manage=!form.manage; $("search").value=""; syncForm(); });
+$("dice").addEventListener("click",()=>{
+  const current = favourites().find(f=>f.key===form.pick);
+  const pick = pickRandom(meals,dishes,form.day,current&&current.name.trim().toLowerCase());
+  if (!pick){ $("warn").hidden=false; $("warn").textContent=NOTHING; return; }
+  $("search").value="";
+  if (form.fixed){ pickDish(pick); return; }
+  choose(pick);
+  const b=$("picks").querySelector('[aria-pressed="true"]'); if (b) b.scrollIntoView({block:"nearest"});
+});
+$("search").addEventListener("keydown",e=>{
+  if (e.key!=="Enter") return; e.preventDefault();
+  const q=$("search").value.trim().toLowerCase(), f=favourites().find(f=>f.name.toLowerCase().includes(q)); if (f && !form.manage) pickDish(f);
+});
+$("name").addEventListener("input",()=>{
+  if (!form || form.picked) return;
+  const n=$("name").value.toLowerCase(), g=GUESS.find(([re])=>re.test(n));
+  const e=g?g[1]:"🍽️"; if (e!==form.emoji){ form.emoji=e; syncForm(); }
+});
+document.querySelectorAll(".types button").forEach(b=>b.addEventListener("click",()=>{form.type=b.dataset.t;syncForm();}));
+$("form").addEventListener("submit",e=>{
+  e.preventDefault();
+  if (form.manage) return;
+  const name=$("name").value.trim();
+  if (form.tab==="old" && !form.pick){ $("warn").hidden=false; $("warn").textContent="Kies eerst een gerecht uit de lijst."; return; }
+  if (!name){ $("name").focus(); $("warn").hidden=false; $("warn").textContent="Vul eerst in wat jullie eten."; return; }
+  plan(name,form.type,form.emoji,false);
+});
+$("del").addEventListener("click",()=>{
+  const d=form.origin, old=meals[d]; $("dlg").close(); if (!old) return;
+  apply([[d,null]]).then(ok=>{ if (ok) toast(old.name+" verwijderd",()=>apply([[d,old]])); });
+});
+$("close").addEventListener("click",()=>$("dlg").close());
+let toastTimer;
+function toast(text,undo){
+  const t=$("toast"); clearTimeout(toastTimer);
+  t.replaceChildren(el("span",{text}), undo&&el("button",{type:"button",text:"Ongedaan maken",onclick:()=>{t.hidden=true;undo();}}));
+  t.hidden=false; toastTimer=setTimeout(()=>t.hidden=true,6000);
+}
+
+/* ---- analytics ---- */
+function sample(){
+  const koken=[["Spaghetti bolognese","🍝"],["Kip met appelmoes","🍗"],["Tomatensoep","🍲"],["Wraps","🌯"],["Vissticks met puree","🐟"],["Pannenkoeken","🥞"],["Stoemp met worst","🥔"],["Rijst met curry","🍛"]];
+  const out=[["Frituur","🍟"],["Pizza","🍕"],["Chinees","🥡"]];
+  const r={}, start=addDays(monday(new Date()),-7*11);
+  for (let w=0;w<12;w++) for (let i=0;i<7;i++){
+    const takeaway = i===4 || (i===6 && (w===1||w===3||w===8));
+    const list = takeaway?out:koken, p=list[(takeaway?w+(i===6?1:0):w*3+i*5+(i>3?1:0))%list.length];
+    r[iso(addDays(start,w*7+i))]={name:p[0],emoji:p[1],type:takeaway?"afhaal":"koken"};
+  }
+  return r;
+}
+function weekStats(data,m){
+  const list=weekDates(m).map(d=>data[d]).filter(Boolean);
+  const out=list.filter(x=>x.type==="afhaal").length;
+  return {m, list, total:list.length, out, home:list.length-out};
+}
+function computeStats(data,n,now){
+  const cur=monday(now);
+  const span = offset => Array.from({length:n},(_,i)=>weekStats(data,addDays(cur,-7*(offset+n-1-i))));
+  const weeks=span(0), prev=span(n);
+  const sum=(a,k)=>a.reduce((s,w)=>s+w[k],0);
+  const used=weeks.filter(w=>w.total), total=sum(weeks,"total"), prevTotal=sum(prev,"total");
+  const share = total?Math.round(100*sum(weeks,"home")/total):null;
+  const prevShare = prevTotal>=14?Math.round(100*sum(prev,"home")/prevTotal):null;
+  // streak: consecutive planned weeks within the limit, counting back from this week
+  let streak=0, m=cur;
+  if (!weekStats(data,m).total) m=addDays(m,-7);
+  for(;;){ const w=weekStats(data,m); if (!w.total||w.out>LIMIT) break; streak++; m=addDays(m,-7); }
+  const byDay=[0,0,0,0,0,0,0], dishes=new Map();
+  weeks.forEach(w=>weekDates(w.m).forEach((d,i)=>{ const x=data[d]; if(!x) return; if(x.type==="afhaal") byDay[i]++;
+    const k=x.name.trim().toLowerCase(); const f=dishes.get(k)||{n:0}; dishes.set(k,{...x,n:f.n+1}); }));
+  return {weeks, used, total, share, delta: share!=null&&prevShare!=null?share-prevShare:null, streak,
+    ok: used.filter(w=>w.out<=LIMIT).length, avgOut: used.length?sum(weeks,"out")/used.length:null,
+    byDay, dishes:[...dishes.values()].sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name,"nl"))};
+}
+const NS="http://www.w3.org/2000/svg";
+function svg(tag,attrs,...kids){ const n=document.createElementNS(NS,tag); for (const k in attrs) n.setAttribute(k,attrs[k]); n.append(...kids); return n; }
+function weekChart(weeks,readout){
+  const W=Math.max(280,Math.min(1080,($("stats").clientWidth||700)-34)), H=240, L=22, T=22, B=26;
+  const ph=H-T-B, step=(W-L)/weeks.length, bw=Math.max(5,Math.min(34,step*.62)), unit=ph/7, base=T+ph;
+  const c=svg("svg",{class:"chart",viewBox:`0 0 ${W} ${H}`,role:"group","aria-label":"Maaltijden per week: zelf koken en afhaal"});
+  for (const v of [0,1,3,5,7]){
+    const y=base-v*unit;
+    c.append(svg("line",{x1:L,x2:W,y1:y,y2:y,stroke:"var(--line)","stroke-width":1}));
+    const t=svg("text",{x:L-8,y:y+4,"text-anchor":"end"}); t.textContent=v; c.append(t);
+  }
+  const every=Math.ceil(26/step);
+  const bar=(x,y,h,color,round)=>{ const r=round?Math.min(4,h,bw/2):0; return svg("path",{fill:color,d:`M${x},${y+h}V${y+r}Q${x},${y} ${x+r},${y}H${x+bw-r}Q${x+bw},${y} ${x+bw},${y+r}V${y+h}Z`}); };
+  weeks.forEach((w,i)=>{
+    const x=L+i*step+(step-bw)/2;
+    const label="Week "+weekNo(w.m)+" ("+short(w.m)+"): "+(w.total?w.home+"× zelf koken, "+w.out+"× afhaal"+(w.out>LIMIT?", boven de afspraak":""):"niets gepland");
+    const g=svg("g",{class:"col",tabindex:0,role:"img","aria-label":label});
+    g.append(svg("rect",{class:"hit",x:L+i*step,y:0,width:step,height:H,rx:6}));
+    if (w.home) g.append(bar(x,base-w.home*unit,w.home*unit,"var(--koken)",!w.out));
+    if (w.out){ const h=w.out*unit-(w.home?2:0); g.append(bar(x,base-w.total*unit,h,"var(--afhaal)",true)); }
+    if (w.out>LIMIT){ const t=svg("text",{class:"flag",x:x+bw/2,y:base-w.total*unit-6,"text-anchor":"middle"}); t.textContent="!"; g.append(t); }
+    if ((weeks.length-1-i)%every===0){ const t=svg("text",{x:x+bw/2,y:H-8,"text-anchor":"middle"}); t.textContent=weekNo(w.m); g.append(t); }
+    for (const ev of ["pointerenter","focus","click"]) g.addEventListener(ev,()=>readout.textContent=label);
+    c.append(g);
+  });
+  return c;
+}
+function renderStats(){
+  const root=$("stats"), data=demo?sample():meals;
+  root.style.cssText="display:flex;flex-direction:column;gap:12px";
+  if (root.hidden){ root.style.cssText=""; return; }
+  const s=computeStats(data,range,new Date());
+  const seg=el("div",{class:"seg",role:"group","aria-label":"Periode"},...[4,8,26].map(n=>el("button",{type:"button",text:n+" weken","aria-pressed":range===n,onclick:()=>{range=n;renderStats();}})));
+  const demoBtn=el("button",{type:"button",class:"btn",text:demo?"Terug naar onze cijfers":"Bekijk met voorbeelddata",onclick:()=>{demo=!demo;renderStats();}});
+  const head=el("div",{class:"row spread"},seg,(demo||computeStats(data,26,new Date()).used.length<3)&&demoBtn);
+  if (!s.total){
+    root.replaceChildren(head, el("div",{class:"panel"},el("h2",{text:"Nog geen cijfers"}),el("p",{class:"hint",text:mode==="loading"?"Menu wordt geladen…":"Plan een paar maaltijden in de planner. Daarna zie je hier hoe vaak jullie zelf koken, wanneer jullie bestellen en wat de favorieten zijn."})));
+    return;
+  }
+  const tile=(label,value,sub)=>el("div",{class:"tile"},el("span",{text:label}),el("b",{text:value}),el("small",{text:sub}));
+  const tiles=el("div",{class:"tiles"},
+    tile("Zelf gekookt",s.share+"%",s.delta==null?"van "+s.total+" geplande maaltijden":(s.delta>0?"▲ "+s.delta+" punten":s.delta<0?"▼ "+(-s.delta)+" punten":"Gelijk")+" tegenover vorige "+range+" weken"),
+    tile("Weken binnen afspraak",s.ok+"/"+s.used.length,"Huidige reeks: "+s.streak+(s.streak===1?" week":" weken")),
+    tile("Afhaal per week",s.avgOut.toFixed(1).replace(".",","),"Gemiddeld, afspraak max. "+LIMIT),
+    tile("Verschillende gerechten",String(s.dishes.length),"op "+s.total+" maaltijden"));
+  const readout=el("p",{class:"readout",text:"Wijs een week aan voor de details."});
+  const table=el("table",{},el("thead",{},el("tr",{},...["Week","Zelf koken","Afhaal","Open"].map(t=>el("th",{text:t})))),
+    el("tbody",{},...s.weeks.map(w=>el("tr",{},...[weekNo(w.m)+" · "+short(w.m),w.home,w.out+(w.out>LIMIT?" !":""),7-w.total].map(v=>el("td",{text:String(v)}))))));
+  const chart=el("div",{class:"panel"},el("h2",{text:"Per week"}),
+    el("div",{class:"legend"},el("span",{},el("i",{class:"dot koken"}),"Zelf koken"),el("span",{},el("i",{class:"dot afhaal"}),"Afhaal"),el("span",{text:"! = meer dan "+LIMIT+" keer afhaal"})),
+    weekChart(s.weeks,readout),readout,el("details",{},el("summary",{text:"Toon als tabel"}),el("div",{class:"scroll"},table)));
+  const max=Math.max(1,...s.byDay);
+  const days=el("div",{class:"panel"},el("h2",{text:"Wanneer halen we af?"}),
+    s.byDay.some(Boolean)?el("div",{class:"bars"},...s.byDay.flatMap((v,i)=>{ const i2=el("i"); i2.style.width=(100*v/max)+"%"; return [el("span",{text:DAYS[i]}),el("div",{class:"track"},i2),el("span",{text:v+"×"})]; })):el("p",{class:"hint",text:"Geen afhaal in deze periode."}));
+  const top=el("div",{class:"panel"},el("h2",{text:"Meest gegeten"}),el("ol",{class:"top"},...s.dishes.slice(0,6).map(d=>el("li",{},el("span",{text:d.emoji,"aria-hidden":"true"}),el("span",{class:"n",text:d.name}),el("span",{},el("i",{class:"dot "+d.type,title:d.type==="koken"?"Zelf koken":"Afhaal"}),d.n+"×")))));
+  const few = !demo && s.used.length<4;
+  root.replaceChildren(head,
+    ...[demo&&el("div",{class:"note",text:"Dit zijn verzonnen voorbeeldcijfers. Jullie eigen menu verandert niet."}),
+    few&&el("div",{class:"note",text:"Nog maar "+s.used.length+(s.used.length===1?" week":" weken")+" met gegevens. Trends zeggen pas iets vanaf ongeveer 4 weken."}),
+    tiles,chart,el("div",{class:"duo"},days,top),
+    el("p",{class:"hint",text:"Cijfers tellen wat gepland staat, tot en met de huidige week. Pas een dag aan als het anders loopt."})].filter(Boolean));
+}
+
+/* ---- navigation ---- */
+function render(){ renderPlan(); renderStats(); }
+function view(){
+  const dm=/^#dag-(\d{4}-\d{2}-\d{2})$/.exec(location.hash);
+  if (dm){ pendingDay=dm[1]; openPending(); }
+  const stats=location.hash==="#cijfers";
+  $("plan").style.display=stats?"none":"contents";
+  $("stats").hidden=!stats;
+  $("tab-plan").setAttribute("aria-pressed",!stats);
+  $("tab-stats").setAttribute("aria-pressed",stats);
+  renderStats();
+}
+function go(h){ try{ location.hash=h; }catch(e){} view(); }
+$("tab-plan").addEventListener("click",()=>go("planner"));
+$("tab-stats").addEventListener("click",()=>go("cijfers"));
+window.addEventListener("hashchange",view);
+let rt; window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(renderStats,150);});
+const stepWeek = n => { shown=addDays(shown,7*n); renderPlan(); };
+$("prev").addEventListener("click",()=>stepWeek(-1));
+$("next").addEventListener("click",()=>stepWeek(1));
+/* swipe the week bar: left = next week, right = previous week */
+(()=>{
+  const bar=$("weekbar"), mid=bar.querySelector(".weekmid");
+  let id=null, x0=0, y0=0, dx=0, on=false, swiped=-1000;
+  bar.addEventListener("pointerdown",e=>{ if (!e.isPrimary) return; id=e.pointerId; x0=e.clientX; y0=e.clientY; dx=0; on=false; });
+  bar.addEventListener("pointermove",e=>{
+    if (e.pointerId!==id) return;
+    const mx=e.clientX-x0, my=e.clientY-y0;
+    if (!on){
+      if (Math.abs(mx)>10 && Math.abs(mx)>Math.abs(my)*1.4){ on=true; try{ bar.setPointerCapture(id); }catch(_){} mid.style.transition="none"; }
+      else { if (Math.abs(my)>10) id=null; return; }
+    }
+    dx=mx;
+    mid.style.transform="translateX("+Math.max(-120,Math.min(120,dx))*.6+"px)";
+    mid.style.opacity=String(1-Math.min(.6,Math.abs(dx)/200));
+  });
+  const end=e=>{
+    if (e.pointerId!==id) return;
+    id=null; mid.style.transition=""; mid.style.transform=""; mid.style.opacity="";
+    if (on){ swiped=performance.now(); if (e.type==="pointerup" && Math.abs(dx)>=50) stepWeek(dx<0?1:-1); }
+    on=false;
+  };
+  bar.addEventListener("pointerup",end);
+  bar.addEventListener("pointercancel",end);
+  // a swipe that ends on a button must not also press it
+  bar.addEventListener("click",e=>{ if (performance.now()-swiped<400){ e.stopPropagation(); e.preventDefault(); } },true);
+})();
+$("thisweek").addEventListener("click",()=>{shown=monday(new Date());renderPlan();});
+window.__weekmenu={computeStats,weekNo,candidates,pickRandom};
+render(); view();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+})();
+</script>
+</body></html>
