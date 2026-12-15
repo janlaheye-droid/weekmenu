@@ -204,7 +204,7 @@ summary{cursor:pointer;font-weight:800;color:var(--muted)}
 
   <section id="stats" hidden></section>
   <footer class="foot row spread">
-    <span><button type="button" class="link" id="import">Importeer bestand</button><input type="file" id="importfile" accept="application/json,.json" hidden></span>
+    <span><small id="ver" style="color:var(--muted)">v3</small> · <button type="button" class="link" id="import">Importeer bestand</button><input type="file" id="importfile" accept="application/json,.json" hidden></span>
     <button type="button" class="link" id="signout">Uitloggen</button>
   </footer>
 </main>
@@ -257,7 +257,7 @@ const firebaseConfig = {
 };
 const fbApp = initializeApp(firebaseConfig);
 const auth = AUTH.getAuth(fbApp);
-const fs = FS.initializeFirestore(fbApp, { localCache: FS.persistentLocalCache({ tabManager: FS.persistentMultipleTabManager() }) });
+const fs = FS.initializeFirestore(fbApp, { experimentalForceLongPolling: true, useFetchStreams: false });
 // thin adapter so the planner code keeps its small db interface
 const watch = q => ({ onSnapshot:(ok,err)=>FS.onSnapshot(q, s=>ok({docs:s.docs.map(d=>({id:d.id,data:()=>d.data()})),metadata:s.metadata}), err) });
 const db = { collection: name => ({
@@ -386,7 +386,7 @@ function stopListening(){ unsubs.forEach(u=>{ try{u();}catch(e){} }); unsubs=[];
 function boot(){
   stopListening();
   mode = "loading";
-  const timer = setTimeout(()=>notice("Het menu is nog niet bereikbaar. Controleer je verbinding."),10000);
+  const timer = setTimeout(()=>notice("Het menu is nog niet bereikbaar (geen antwoord van de database, "+(navigator.onLine?"online":"offline")+"). Controleer je verbinding."),10000);
   // editing opens only once both the calendar and the saved list have arrived
   const loaded = new Set();
   let failed = false;
